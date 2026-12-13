@@ -1,0 +1,25 @@
+[data] LIMIT train to 2000 samples
+[data] train samples = 2000
+[data] val samples   = 981
+[cache] WARNING: ./emb_cache/train_kuairand_Qwen3-5-7B.pt not found — falling back to live LLM encoding
+[cache] WARNING: ./emb_cache/val_kuairand_Qwen3-5-7B.pt not found — falling back to live LLM encoding
+Traceback (most recent call last):
+  File "/data/hechuan/llm4rerank_genre/train_gnn.py", line 353, in <module>
+    main()
+  File "/data/hechuan/llm4rerank_genre/train_gnn.py", line 226, in main
+    llm = LLMClient(model=args.model, temperature=0.0, max_tokens=2048)
+  File "/data/hechuan/llm4rerank_genre/llm4rerank/llm_client.py", line 54, in __init__
+    self.tokenizer = AutoTokenizer.from_pretrained(
+  File "/data/hechuan/anaconda3/envs/llm4rerank/lib/python3.10/site-packages/transformers/models/auto/tokenization_auto.py", line 984, in from_pretrained
+    return tokenizer_class.from_pretrained(pretrained_model_name_or_path, *inputs, **kwargs)
+  File "/data/hechuan/anaconda3/envs/llm4rerank/lib/python3.10/site-packages/transformers/tokenization_utils_base.py", line 1750, in from_pretrained
+    return cls._from_pretrained(
+  File "/data/hechuan/anaconda3/envs/llm4rerank/lib/python3.10/site-packages/transformers/tokenization_utils_base.py", line 1944, in _from_pretrained
+    tokenizer = cls(*init_inputs, **init_kwargs)
+  File "/data/hechuan/anaconda3/envs/llm4rerank/lib/python3.10/site-packages/transformers/tokenization_utils_tokenizers.py", line 412, in __init__
+    raise ValueError(
+ValueError: Couldn't instantiate the backend tokenizer from one of: 
+(1) a `tokenizers` library serialization file, 
+(2) a slow tokenizer instance to convert or 
+(3) an equivalent slow tokenizer class to instantiate and convert. 
+You need to have sentencepiece or tiktoken installed to convert a slow tokenizer to a fast one.

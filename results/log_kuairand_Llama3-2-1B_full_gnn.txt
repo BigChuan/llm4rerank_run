@@ -1,0 +1,23 @@
+[data] LIMIT train to 2000 samples
+[data] train samples = 2000
+[data] val samples   = 981
+[cache] loaded 2000 entries from ./emb_cache/train_kuairand_Llama3-2-1B.pt (dtype=float16, ok=2000)
+[cache] loaded 981 entries from ./emb_cache/val_kuairand_Llama3-2-1B.pt (dtype=float16, ok=981)
+[cache] using cached embeddings; LLM calls skipped
+Loading weights:   0%|          | 0/146 [00:00<?, ?it/s]Loading weights:   9%|▉         | 13/146 [00:00<00:01, 129.00it/s]Loading weights:  28%|██▊       | 41/146 [00:00<00:00, 214.62it/s]Loading weights:  47%|████▋     | 68/146 [00:00<00:00, 231.83it/s]Loading weights:  65%|██████▌   | 95/146 [00:00<00:00, 240.07it/s]Loading weights:  84%|████████▎ | 122/146 [00:00<00:00, 242.40it/s]Loading weights: 100%|██████████| 146/146 [00:00<00:00, 239.49it/s]
+[train] dataset=kuairand backbone=gnn loss=bce epochs=5 train_n=2000 val_n=981 T_listnet=1.0 llm_feat_dim=10 lambda_div=0.0 lambda_mmr=0.7 pos_thresh=1 train_cache=yes val_cache=yes
+[vocab] genre/tag vocab built, |G| = 26, kept 25 from 247 raw tokens
+[vocab] top: ['6(5218)', '34(2960)', '39(2773)', '28(2194)', '9(2101)', '8(1814)', '7(1562)', '67,34(1409)']
+[dim] item_emb=2048 user_emb=2048 num_genres=26 llm_feat_dim=10
+[fit] epoch 1/5 loss=2.7066 corr=0.1334 div=0.8700 div_reg=0.1035 pos_ratio=0.3563 ok=2000/2000
+[val] epoch 1 ndcg@10=0.5211 ndcg@5=0.4740 mrr@10=0.6516 hit@10=0.9235 div@10=0.8882
+[fit] epoch 2/5 loss=2.6952 corr=0.1346 div=0.8850 div_reg=0.0940 pos_ratio=0.3563 ok=2000/2000
+[val] epoch 2 ndcg@10=0.5116 ndcg@5=0.4632 mrr@10=0.6320 hit@10=0.9185 div@10=0.8883
+[fit] epoch 3/5 loss=2.7009 corr=0.1336 div=0.8964 div_reg=0.0890 pos_ratio=0.3563 ok=2000/2000
+[val] epoch 3 ndcg@10=0.5209 ndcg@5=0.4766 mrr@10=0.6448 hit@10=0.9276 div@10=0.8882
+[fit] epoch 4/5 loss=2.7138 corr=0.1142 div=0.9014 div_reg=0.0845 pos_ratio=0.3563 ok=2000/2000
+[val] epoch 4 ndcg@10=0.5315 ndcg@5=0.4964 mrr@10=0.6729 hit@10=0.9297 div@10=0.8882
+[fit] epoch 5/5 loss=2.6922 corr=0.1276 div=0.8919 div_reg=0.0899 pos_ratio=0.3563 ok=2000/2000
+[val] epoch 5 ndcg@10=0.5156 ndcg@5=0.4730 mrr@10=0.6511 hit@10=0.9215 div@10=0.8883
+[save] saving BEST checkpoint (ndcg@10=0.5315)
+[save] model + meta -> /data/hechuan/llm4rerank_genre/checkpoints/ltr_kuairand_Llama3-2-1B_full_gnn.pt

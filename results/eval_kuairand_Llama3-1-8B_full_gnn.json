@@ -1,0 +1,22 @@
+{
+    "ndcg@10": 0.5636,
+    "ndcg@5": 0.5297,
+    "alpha_ndcg@10": 0.4501,
+    "ild@10": 0.8419,
+    "rs_recall@10": 0.4985,
+    "s_recall@10": 0.4985,
+    "mrr@10": 0.6734,
+    "hit@10": 0.9225,
+    "div@10": 0.6098,
+    "_config": {
+        "dataset": "kuairand",
+        "backbone": "Llama3.1-8B",
+        "mode": "full",
+        "gnn_hidden": 64,
+        "dropout": 0.2,
+        "loss_type": "listnet",
+        "lambda_mmr": 1.0,
+        "binary_rel": "true",
+        "epochs": 5
+    }
+}

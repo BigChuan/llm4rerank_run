@@ -1,0 +1,23 @@
+[data] LIMIT train to 2000 samples
+[data] train samples = 2000
+[data] val samples   = 981
+[cache] loaded 2000 entries from ./emb_cache/train_kuairand_Llama3-1-8B.pt (dtype=float16, ok=2000)
+[cache] loaded 981 entries from ./emb_cache/val_kuairand_Llama3-1-8B.pt (dtype=float16, ok=981)
+[cache] using cached embeddings; LLM calls skipped
+Loading weights:   0%|          | 0/291 [00:00<?, ?it/s]Loading weights:   0%|          | 1/291 [00:00<00:35,  8.26it/s]Loading weights:   1%|          | 2/291 [00:00<00:41,  7.01it/s]Loading weights:   5%|▍         | 14/291 [00:00<00:05, 46.47it/s]Loading weights:   8%|▊         | 24/291 [00:00<00:04, 61.53it/s]Loading weights:  11%|█▏        | 33/291 [00:00<00:03, 69.73it/s]Loading weights:  14%|█▍        | 42/291 [00:00<00:03, 72.80it/s]Loading weights:  18%|█▊        | 51/291 [00:00<00:03, 74.44it/s]Loading weights:  21%|██        | 60/291 [00:00<00:03, 75.34it/s]Loading weights:  24%|██▎       | 69/291 [00:01<00:02, 75.54it/s]Loading weights:  27%|██▋       | 78/291 [00:01<00:02, 75.58it/s]Loading weights:  30%|██▉       | 87/291 [00:01<00:02, 74.01it/s]Loading weights:  33%|███▎      | 96/291 [00:01<00:02, 72.26it/s]Loading weights:  36%|███▌      | 105/291 [00:01<00:02, 71.04it/s]Loading weights:  39%|███▉      | 114/291 [00:01<00:02, 70.98it/s]Loading weights:  42%|████▏     | 123/291 [00:01<00:02, 70.71it/s]Loading weights:  45%|████▌     | 132/291 [00:01<00:02, 70.71it/s]Loading weights:  48%|████▊     | 141/291 [00:02<00:02, 70.74it/s]Loading weights:  52%|█████▏    | 150/291 [00:02<00:01, 70.60it/s]Loading weights:  55%|█████▍    | 159/291 [00:02<00:01, 70.44it/s]Loading weights:  58%|█████▊    | 168/291 [00:02<00:01, 70.40it/s]Loading weights:  61%|██████    | 177/291 [00:02<00:01, 70.32it/s]Loading weights:  64%|██████▍   | 186/291 [00:02<00:01, 70.39it/s]Loading weights:  67%|██████▋   | 195/291 [00:02<00:01, 71.19it/s]Loading weights:  70%|███████   | 204/291 [00:02<00:01, 72.15it/s]Loading weights:  73%|███████▎  | 213/291 [00:03<00:01, 72.89it/s]Loading weights:  76%|███████▋  | 222/291 [00:03<00:00, 74.09it/s]Loading weights:  79%|███████▉  | 231/291 [00:03<00:00, 74.81it/s]Loading weights:  82%|████████▏ | 240/291 [00:03<00:00, 73.56it/s]Loading weights:  86%|████████▌ | 249/291 [00:03<00:00, 73.79it/s]Loading weights:  89%|████████▊ | 258/291 [00:03<00:00, 73.87it/s]Loading weights:  92%|█████████▏| 267/291 [00:03<00:00, 72.97it/s]Loading weights:  95%|█████████▍| 276/291 [00:03<00:00, 73.35it/s]Loading weights:  98%|█████████▊| 285/291 [00:04<00:00, 73.18it/s]Loading weights: 100%|██████████| 291/291 [00:04<00:00, 70.97it/s]
+[train] dataset=kuairand backbone=gnn loss=listnet epochs=5 train_n=2000 val_n=981 T_listnet=1.0 llm_feat_dim=10 lambda_div=0.0 lambda_mmr=1.0 pos_thresh=1 binary_rel=True train_cache=yes val_cache=yes
+[vocab] genre/tag vocab built, |G| = 26, kept 25 from 247 raw tokens
+[vocab] top: ['6(5218)', '34(2960)', '39(2773)', '28(2194)', '9(2101)', '8(1814)', '7(1562)', '67,34(1409)']
+[dim] item_emb=4096 user_emb=4096 num_genres=26 llm_feat_dim=10
+[fit] epoch 1/5 loss=2.7100 corr=0.1332 div=0.8383 div_reg=0.1214 pos_ratio=0.3563 ok=2000/2000
+[val] epoch 1 ndcg@10=0.5585 ndcg@5=0.5298 a-ndcg=0.4519 ild=0.8595 rsR=0.4919 sR=0.5168 mrr=0.6658 hit=0.9225 div=0.6344
+[fit] epoch 2/5 loss=2.6888 corr=0.1443 div=0.8572 div_reg=0.1122 pos_ratio=0.3563 ok=2000/2000
+[val] epoch 2 ndcg@10=0.5624 ndcg@5=0.5279 a-ndcg=0.4505 ild=0.8459 rsR=0.4971 sR=0.5197 mrr=0.6736 hit=0.9215 div=0.6140
+[fit] epoch 3/5 loss=2.6833 corr=0.1489 div=0.8579 div_reg=0.1114 pos_ratio=0.3563 ok=2000/2000
+[val] epoch 3 ndcg@10=0.5636 ndcg@5=0.5297 a-ndcg=0.4501 ild=0.8419 rsR=0.4985 sR=0.5206 mrr=0.6734 hit=0.9225 div=0.6098
+[fit] epoch 4/5 loss=2.6796 corr=0.1563 div=0.8558 div_reg=0.1126 pos_ratio=0.3563 ok=2000/2000
+[val] epoch 4 ndcg@10=0.5614 ndcg@5=0.5279 a-ndcg=0.4467 ild=0.8415 rsR=0.4983 sR=0.5194 mrr=0.6712 hit=0.9256 div=0.6067
+[fit] epoch 5/5 loss=2.6755 corr=0.1612 div=0.8524 div_reg=0.1141 pos_ratio=0.3563 ok=2000/2000
+[val] epoch 5 ndcg@10=0.5625 ndcg@5=0.5323 a-ndcg=0.4464 ild=0.8334 rsR=0.4968 sR=0.5209 mrr=0.6721 hit=0.9185 div=0.5970
+[save] saving BEST checkpoint (ndcg@10=0.5636)
+[save] model + meta -> /data/hechuan/llm4rerank_genre/checkpoints/ltr_kuairand_Llama3-1-8B_full_gnn.pt

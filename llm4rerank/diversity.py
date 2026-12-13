@@ -100,7 +100,7 @@ def soft_genre_diversity(
 
     present = int((genre_matrix.sum(dim=0) > 0).sum().item())
     max_genres = max(1, min(k_eff, present))
-    return H / math.log(max_genres)
+    return H / (math.log(max_genres) + 1e-8)
 
 
 def soft_embedding_diversity(

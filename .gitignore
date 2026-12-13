@@ -1,6 +1,4 @@
 # ============ Large model / cache directories ============
-models/
-emb_cache/
 cache/
 *.gguf
 *.safetensors
@@ -10,8 +8,6 @@ cache/
 *.ckpt
 
 # ============ Data (optional — uncomment if too large) ============
-data/*.json
-data/**/*.json
 
 # ============ Python ============
 __pycache__/
@@ -37,8 +33,6 @@ htmlcov/
 .tox/
 
 # ============ Logs / results ============
-logs/
-results/
 *.log
 runs/
 wandb/
@@ -57,6 +51,7 @@ mlruns/
 Thumbs.db
 
 # ============ Temp ============
+.env.example
 *.tmp
 *.bak
 tmp/

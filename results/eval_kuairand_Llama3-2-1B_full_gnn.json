@@ -1,0 +1,17 @@
+{
+    "ndcg@10": 0.5315,
+    "ndcg@5": 0.4964,
+    "mrr@10": 0.6729,
+    "hit@10": 0.9297,
+    "div@10": 0.8882,
+    "_config": {
+        "dataset": "kuairand",
+        "backbone": "Llama3.2-1B",
+        "mode": "full",
+        "gnn_hidden": 64,
+        "dropout": 0.2,
+        "loss_type": "bce",
+        "lambda_mmr": 0.7,
+        "epochs": 5
+    }
+}

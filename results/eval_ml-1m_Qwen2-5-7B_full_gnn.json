@@ -1,0 +1,14 @@
+{
+    "ndcg@10": 0.4097,
+    "ndcg@5": 0.3149,
+    "_config": {
+        "dataset": "ml-1m",
+        "backbone": "Qwen2.5-7B",
+        "mode": "full",
+        "gnn_hidden": 64,
+        "dropout": 0.2,
+        "loss_type": "bce",
+        "lambda_mmr": 0.7,
+        "epochs": 3
+    }
+}

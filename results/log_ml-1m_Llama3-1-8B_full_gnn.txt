@@ -1,0 +1,23 @@
+[data] LIMIT train to 2000 samples
+[data] train samples = 2000
+[data] val samples   = 1208
+[cache] loaded 2000 entries from ./emb_cache/train_ml-1m_Llama3-1-8B.pt (dtype=float16, ok=2000)
+[cache] loaded 1208 entries from ./emb_cache/val_ml-1m_Llama3-1-8B.pt (dtype=float16, ok=1208)
+[cache] using cached embeddings; LLM calls skipped
+Loading weights:   0%|          | 0/291 [00:00<?, ?it/s]Loading weights:   0%|          | 1/291 [00:00<00:35,  8.18it/s]Loading weights:   1%|          | 2/291 [00:00<00:42,  6.81it/s]Loading weights:   5%|▌         | 15/291 [00:00<00:05, 46.32it/s]Loading weights:   9%|▊         | 25/291 [00:00<00:04, 63.26it/s]Loading weights:  11%|█▏        | 33/291 [00:00<00:03, 65.16it/s]Loading weights:  14%|█▍        | 42/291 [00:00<00:03, 68.22it/s]Loading weights:  18%|█▊        | 51/291 [00:00<00:03, 68.95it/s]Loading weights:  21%|██        | 60/291 [00:01<00:03, 68.84it/s]Loading weights:  24%|██▎       | 69/291 [00:01<00:03, 68.73it/s]Loading weights:  27%|██▋       | 78/291 [00:01<00:02, 71.16it/s]Loading weights:  30%|██▉       | 87/291 [00:01<00:02, 70.38it/s]Loading weights:  33%|███▎      | 95/291 [00:01<00:02, 72.09it/s]Loading weights:  35%|███▌      | 103/291 [00:01<00:02, 73.26it/s]Loading weights:  38%|███▊      | 111/291 [00:01<00:02, 74.54it/s]Loading weights:  41%|████      | 119/291 [00:01<00:02, 68.57it/s]Loading weights:  43%|████▎     | 126/291 [00:01<00:02, 64.70it/s]Loading weights:  46%|████▌     | 133/291 [00:02<00:02, 61.15it/s]Loading weights:  48%|████▊     | 140/291 [00:02<00:02, 63.05it/s]Loading weights:  51%|█████     | 149/291 [00:02<00:02, 64.14it/s]Loading weights:  54%|█████▍    | 158/291 [00:02<00:02, 65.08it/s]Loading weights:  57%|█████▋    | 166/291 [00:02<00:01, 68.07it/s]Loading weights:  59%|█████▉    | 173/291 [00:02<00:01, 67.73it/s]Loading weights:  62%|██████▏   | 180/291 [00:02<00:01, 63.90it/s]Loading weights:  64%|██████▍   | 187/291 [00:02<00:01, 62.39it/s]Loading weights:  67%|██████▋   | 195/291 [00:03<00:01, 62.05it/s]Loading weights:  70%|██████▉   | 203/291 [00:03<00:01, 66.59it/s]Loading weights:  73%|███████▎  | 212/291 [00:03<00:01, 66.97it/s]Loading weights:  76%|███████▌  | 221/291 [00:03<00:01, 68.12it/s]Loading weights:  79%|███████▉  | 230/291 [00:03<00:00, 68.81it/s]Loading weights:  82%|████████▏ | 239/291 [00:03<00:00, 68.42it/s]Loading weights:  85%|████████▌ | 248/291 [00:03<00:00, 69.22it/s]Loading weights:  88%|████████▊ | 257/291 [00:03<00:00, 69.49it/s]Loading weights:  91%|█████████▏| 266/291 [00:04<00:00, 68.89it/s]Loading weights:  94%|█████████▍| 274/291 [00:04<00:00, 71.32it/s]Loading weights:  97%|█████████▋| 282/291 [00:04<00:00, 73.57it/s]Loading weights: 100%|█████████▉| 290/291 [00:04<00:00, 69.64it/s]Loading weights: 100%|██████████| 291/291 [00:04<00:00, 66.13it/s]
+[train] dataset=ml-1m backbone=gnn loss=listnet epochs=5 train_n=2000 val_n=1208 T_listnet=1.0 llm_feat_dim=10 lambda_div=0.0 lambda_mmr=1.0 pos_thresh=4 binary_rel=True train_cache=yes val_cache=yes
+[vocab] genre/tag vocab built, |G| = 19, kept 18 from 18 raw tokens
+[vocab] top: ['Drama(43816)', 'Comedy(34867)', 'Action(15411)', 'Thriller(15081)', 'Romance(13654)', 'Horror(9903)', 'Sci-Fi(8501)', 'Adventure(8477)']
+[dim] item_emb=4096 user_emb=4096 num_genres=19 llm_feat_dim=10
+[fit] epoch 1/5 loss=3.2925 corr=0.3435 div=0.8576 div_reg=0.1032 pos_ratio=0.0536 ok=2000/2000
+[val] epoch 1 ndcg@10=0.4897 ndcg@5=0.4006 a-ndcg=0.4110 ild=0.7723 rsR=0.6377 sR=0.6991 mrr=0.5301 hit=0.8386 div=0.4320
+[fit] epoch 2/5 loss=3.1392 corr=0.3798 div=0.8296 div_reg=0.1203 pos_ratio=0.0536 ok=2000/2000
+[val] epoch 2 ndcg@10=0.4970 ndcg@5=0.4095 a-ndcg=0.4192 ild=0.7741 rsR=0.6443 sR=0.7057 mrr=0.5385 hit=0.8427 div=0.4346
+[fit] epoch 3/5 loss=3.0850 corr=0.3924 div=0.8240 div_reg=0.1234 pos_ratio=0.0536 ok=2000/2000
+[val] epoch 3 ndcg@10=0.4989 ndcg@5=0.4113 a-ndcg=0.4200 ild=0.7723 rsR=0.6455 sR=0.7077 mrr=0.5418 hit=0.8444 div=0.4326
+[fit] epoch 4/5 loss=3.0436 corr=0.4012 div=0.8193 div_reg=0.1258 pos_ratio=0.0536 ok=2000/2000
+[val] epoch 4 ndcg@10=0.5027 ndcg@5=0.4118 a-ndcg=0.4233 ild=0.7741 rsR=0.6526 sR=0.7128 mrr=0.5423 hit=0.8460 div=0.4326
+[fit] epoch 5/5 loss=3.0063 corr=0.4088 div=0.8165 div_reg=0.1273 pos_ratio=0.0536 ok=2000/2000
+[val] epoch 5 ndcg@10=0.5047 ndcg@5=0.4171 a-ndcg=0.4248 ild=0.7736 rsR=0.6523 sR=0.7142 mrr=0.5448 hit=0.8444 div=0.4337
+[save] saving BEST checkpoint (ndcg@10=0.5047)
+[save] model + meta -> /data/hechuan/llm4rerank_genre/checkpoints/ltr_ml-1m_Llama3-1-8B_full_gnn.pt

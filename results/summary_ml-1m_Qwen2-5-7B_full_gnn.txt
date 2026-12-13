@@ -1,0 +1,1 @@
+[val] epoch 1 ndcg@10=0.4097 ndcg@5=0.3149 a-ndcg=0.3473 ild=0.8961 rsR=0.4918 sR=0.5309 mrr=0.4823 hit=0.7881 div=0.5397

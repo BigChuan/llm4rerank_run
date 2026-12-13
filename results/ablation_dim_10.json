@@ -1,0 +1,22 @@
+{
+    "ndcg@10": 0.5482,
+    "ndcg@5": 0.4433,
+    "alpha_ndcg@10": 0.4257,
+    "ild@10": 0.7729,
+    "rs_recall@10": 0.6558,
+    "s_recall@10": 0.6558,
+    "mrr@10": 0.5461,
+    "hit@10": 0.8469,
+    "div@10": 0.4337,
+    "_config": {
+        "dataset": "ml-1m",
+        "backbone": "Llama3.1-8B",
+        "mode": "full",
+        "gnn_hidden": 64,
+        "dropout": 0.2,
+        "loss_type": "listnet",
+        "lambda_mmr": 1.0,
+        "binary_rel": "false",
+        "epochs": 5
+    }
+}

@@ -55,14 +55,13 @@ def _ndcg_at_k(ranking, id2score, k):
     return _dcg(rels) / idcg if idcg > 0 else 0.0
 
 
-def _mrr_at_k(ranking, id2score, k, pos_threshold=4):
+def _mrr_at_k(ranking, id2score, k, pos_threshold):
     for i, x in enumerate(ranking[:k]):
         if id2score.get(x, 0.0) >= pos_threshold:
             return 1.0 / (i + 1)
     return 0.0
 
-
-def _hit_at_k(ranking, id2score, k, pos_threshold=4):
+def _hit_at_k(ranking, id2score, k, pos_threshold):
     return 1.0 if any(id2score.get(x, 0) >= pos_threshold for x in ranking[:k]) else 0.0
 
 
@@ -91,17 +90,27 @@ def _normalize_genre(v):
     return []
 
 
-def compute_all_metrics(ranks):
+def compute_all_metrics(ranks, pos_threshold):
     acc = {k: 0.0 for k in ("ndcg10", "ndcg5", "mrr", "hit", "div")}
     n = 0
     for sample, ranking in ranks:
         cands = sample["candidate_items"]
-        id2score = {c["item_id"]: float(c.get("score", 0)) for c in cands}
-        id2genres = {c["item_id"]: _normalize_genre(c.get("genre")) for c in cands}
+        
+        # 兼容获取 score 和 genre/tag
+        id2score = {}
+        id2genres = {}
+        for c in cands:
+            iid = c["item_id"]
+            if "score" in c:
+                id2score[iid] = float(c["score"])
+            else:
+                id2score[iid] = float(c.get("is_click", 0) + c.get("is_like", 0))
+            id2genres[iid] = _normalize_genre(c.get("genre", c.get("tag", [])))
+
         acc["ndcg10"] += _ndcg_at_k(ranking, id2score, 10)
         acc["ndcg5"]  += _ndcg_at_k(ranking, id2score, 5)
-        acc["mrr"]    += _mrr_at_k(ranking, id2score, 10)
-        acc["hit"]    += _hit_at_k(ranking, id2score, 10)
+        acc["mrr"]    += _mrr_at_k(ranking, id2score, 10, pos_threshold)
+        acc["hit"]    += _hit_at_k(ranking, id2score, 10, pos_threshold)
         acc["div"]    += _div_at_k(ranking, id2genres, 10)
         n += 1
     if n == 0:
@@ -141,6 +150,8 @@ def main():
                     help="Optional precomputed embeddings .pt (speeds up eval).")
     ap.add_argument("--val-limit", type=int, default=None)
     args = ap.parse_args()
+    # 自动判断正样本阈值
+    pos_threshold = 1 if "kuairand" in args.dataset.lower() else 4
 
     samples = load_json(args.input)
     if isinstance(samples, dict):
@@ -255,7 +266,7 @@ def main():
         except Exception as e:
             print(f"[eval] sample {i} failed: {e}", flush=True)
 
-    m = compute_all_metrics(ranks)
+    m = compute_all_metrics(ranks, pos_threshold)
     print(
         f"[val] final "
         f"ndcg@10={m['ndcg10']:.4f} "

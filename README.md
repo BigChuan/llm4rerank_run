@@ -1,89 +1,125 @@
-# LLM4Rerank runnable wrapper
+实验运行与复现指南 (Experiments Commands)
 
-Runnable wrapper around the supplied WWW'25 LLM4Rerank reference snippet.
-It adds an OpenAI-compatible LLM client, CLI, JSON input/output, response
-validation, bounded retries, and operation/ranking history.
+数据放在data目录下
+📂 一、 数据准备 (Data Preparation)
+1. 生成 llm4rerank 所需的数据格式 (ML-1M, KuaiRand, Anime)
+bash
+cd ~/llm4rerank_genre
+# 生成 ml-1m 和 kuairand（依赖原有的 json）
+python prepare_kuairand.py
+# 生成 anime 数据集（严格 1 正 19 负采样）
+python prepare_anime.py
+2. 生成 chat-reranking (Baseline) 所需的数据格式
+bash
+cd ~/chat-reranking
+python prepare_benchmark_data.py
 
-## Install
+模型放在models目录下
+🏆 二、 Baseline 运行 (chat-reranking)
+模型: Llama-2-7b-chat (零样本，无训练)
+注意: 每次跑之前，确保 run.sh 里没有加 --max_samples。
 
-```bash
-conda create -n llm4rerank python=3.10 -y
-conda activate llm4rerank
-pip install -r requirements.txt
-```
+bash
+cd ~/chat-reranking
 
-Or install the requirements into an existing Python 3.8+ environment.
+# 1. ML-1M
+bash run.sh ml1m
 
-## Configure the API
+# 2. KuaiRand
+bash run.sh kuairand
 
-```bash
-export OPENAI_API_KEY="YOUR_API_KEY"
-export OPENAI_MODEL="gpt-4o-mini"
-```
+# 3. Anime
+bash run.sh anime
+🚀 三、 Ours (llm4rerank_genre) 全量 Cache 生成
+⚠️ 重要前提: 所有下面的全量 Cache 生成命令只需要跑一次。生成后，后续无论怎么调 MMR 或 Epoch，都会直接秒读缓存（train_cache=yes）。
+环境变量: FORCE_PRECOMPUTE=1 强制生成缓存。
 
-For an OpenAI-compatible endpoint, also set:
+1. # ML-1M 缓存
+bash
+cd ~/llm4rerank_genre
 
-```bash
-export OPENAI_BASE_URL="https://YOUR_ENDPOINT/v1"
-```
+# Llama3.1-8B
+FORCE_PRECOMPUTE=1 CACHE_LIMIT=2000 DATASET=ml-1m BACKBONE=Llama3.1-8B bash run.sh full
 
-The original `Request_LLM()` is explicitly a privacy placeholder; replace
-the client if your provider uses a different API protocol. Never commit API keys.
+# Qwen2.5-7B
+FORCE_PRECOMPUTE=1 CACHE_LIMIT=2000 DATASET=ml-1m BACKBONE=Qwen2.5-7B bash run.sh full
 
-## Input schema
+2. # KuaiRand 缓存
+bash
+# Llama3.1-8B
+FORCE_PRECOMPUTE=1 CACHE_LIMIT=2000 DATASET=kuairand BACKBONE=Llama3.1-8B bash run.sh full
 
-See `example_input.json`. Required top-level keys:
+# Qwen2.5-7B
+FORCE_PRECOMPUTE=1 CACHE_LIMIT=2000 DATASET=kuairand BACKBONE=Qwen2.5-7B bash run.sh full
 
-```json
-{
-  "user_info": {},
-  "history_items": [],
-  "candidate_items": [
-    {"item_id": 1, "score": 0.9}
-  ]
-}
-```
+# Gemma4-4B
+FORCE_PRECOMPUTE=1 CACHE_LIMIT=2000 DATASET=kuairand BACKBONE=Gemma4-4B bash run.sh full
 
-Each candidate must have a unique `item_id`. Add item attributes required by
-the objectives, such as `genre`, `year`, `upload_type`, or `video_duration`.
+# Qwen3-14B
+FORCE_PRECOMPUTE=1 CACHE_LIMIT=2000 DATASET=kuairand BACKBONE=Qwen3-14B bash run.sh full
 
-## Run
+# Llama3.2-1B
+FORCE_PRECOMPUTE=1 CACHE_LIMIT=2000 DATASET=kuairand BACKBONE=Llama3.2-1B bash run.sh full
 
-```bash
-python run.py \
-  --input example_input.json \
-  --output outputs/result.json \
-  --dataset ml-1m \
-  --model gpt-4o-mini \
-  --nodes diversity,accuracy,fairness,stop \
-  --user-features user_id,age,occupation \
-  --history-features item_id,title,genre,year \
-  --item-features item_id,title,genre,year,score \
-  --focus "Overall Performance" \
-  --history-max 5 \
-  --max-count 3 \
-  --top-k 10
-```
+3. # Anime 缓存
+bash
+# Llama3.1-8B
+FORCE_PRECOMPUTE=1 CACHE_LIMIT=2000 DATASET=anime BACKBONE=Llama3.1-8B bash run.sh full
 
-Output JSON contains `final_ranking`, `operation_history`, `ranking_history`,
-`score` (zero-based final position for each candidate in original candidate
-order), and `top_k`.
+🔬 四 Ours 模型训练与评估 (全量数据)
+基础超参数: GNN_HIDDEN=64 DROPOUT=0.2 GNN_LR=5e-5
+(注：Anime 数据集的 loss type 也可以用 bce 或者 listnet，下面以 bce 为主)
 
-## Objectives and scope
+1. # ML-1M 实验 (推荐 Backbone: Llama3.1-8B)
+bash
+cd ~/llm4rerank_genre
 
-Supported nodes: `accuracy`, `diversity`, `fairness`, `stop`; the controller
-may also request `backward` to undo the latest accepted operation.
+# [纯精度] Loss=BCE, MMR=1.0
+LOSS_TYPE=listnet GNN_HIDDEN=64 DROPOUT=0.2 GNN_LR=5e-5 LAMBDA_MMR=1.0 CACHE_LIMIT=2000 EPOCHS=5 DATASET=ml-1m BACKBONE=Llama3.1-8B bash run.sh full
 
-The supplied reference gives dataset-specific diversity/fairness wording for
-`ml-1m` and `kuairand`. For other datasets this wrapper uses generic attribute-
-based instructions; those generic instructions are wrapper defaults, not claims
-about the paper's exact experimental protocol.
+LOSS_TYPE=listnet GNN_HIDDEN=64 DROPOUT=0.2 GNN_LR=5e-5 LAMBDA_MMR=1.0 CACHE_LIMIT=2000 BINARY_REL=true EPOCHS=5 DATASET=ml-1m BACKBONE=Llama3.1-8B bash run.sh full
 
-This is an execution wrapper, not the complete official repository or a full
-paper reproduction. The supplied snippet does not include dataset preprocessing,
-candidate generation, base recommender scoring, or evaluation scripts. You must
-provide candidate items and their features in the JSON schema above.
+# [高多样] Loss=BCE, MMR=0.7
+LOSS_TYPE=listnet GNN_HIDDEN=64 DROPOUT=0.2 GNN_LR=5e-5 LAMBDA_MMR=0.7 CACHE_LIMIT=2000 BINARY_REL=true EPOCHS=5 DATASET=ml-1m BACKBONE=Llama3.1-8B bash run.sh full
 
-The reference's `top_k` argument is unused in its ranking logic. Here it only
-controls the saved `top_k` output; the LLM reranks the full candidate list.
-Start with a small candidate list to check prompt size and API cost.
+# [对比实验] Qwen2.5-7B, Loss=BCE, MMR=1.0 (用来证明 ListNet 更好)
+LOSS_TYPE=bce GNN_HIDDEN=64 DROPOUT=0.2 GNN_LR=5e-5 LAMBDA_MMR=1.0 CACHE_LIMIT=2000 BINARY_REL=true EPOCHS=5 DATASET=ml-1m BACKBONE=Qwen2.5-7B bash run.sh full
+
+2. # KuaiRand 实验 (推荐 Backbone: Llama3.1-8B / Gemma4-4B)
+bash
+# [纯精度] Llama3.1-8B, Loss=BCE, MMR=1.0
+LOSS_TYPE=bce GNN_HIDDEN=64 DROPOUT=0.2 GNN_LR=5e-5 LAMBDA_MMR=1.0 CACHE_LIMIT=2000 BINARY_REL=true EPOCHS=5 DATASET=kuairand BACKBONE=Llama3.1-8B bash run.sh full
+
+# [高多样] Llama3.1-8B, Loss=BCE, MMR=0.7
+LOSS_TYPE=bce GNN_HIDDEN=64 DROPOUT=0.2 GNN_LR=5e-5 LAMBDA_MMR=0.7 CACHE_LIMIT=2000 BINARY_REL=true EPOCHS=5 DATASET=kuairand BACKBONE=Llama3.1-8B bash run.sh full
+
+# [对比实验] Gemma4-4B, Loss=BCE, MMR=1.0
+LOSS_TYPE=bce GNN_HIDDEN=64 DROPOUT=0.2 GNN_LR=5e-5 LAMBDA_MMR=1.0 CACHE_LIMIT=2000 BINARY_REL=true EPOCHS=5 DATASET=kuairand BACKBONE=Gemma4-4B bash run.sh full
+
+# [消融实验] 证明 ListNet 在正样本率高的数据集上不如 BCE
+LOSS_TYPE=listnet GNN_HIDDEN=64 DROPOUT=0.2 GNN_LR=5e-5 LAMBDA_MMR=1.0 CACHE_LIMIT=2000 BINARY_REL=true EPOCHS=5 DATASET=kuairand BACKBONE=Llama3.1-8B bash run.sh full
+
+3. # Anime 实验 (推荐 Backbone: Llama3.1-8B)
+bash
+# [纯精度] Loss=BCE, MMR=1.0
+LOSS_TYPE=bce GNN_HIDDEN=64 DROPOUT=0.2 GNN_LR=5e-5 LAMBDA_MMR=1.0 CACHE_LIMIT=2000 LLM_FEAT_DIM=8 EPOCHS=5 DATASET=anime BACKBONE=Llama3.1-8B bash run.sh full
+
+# [纯精度] 二值化
+LOSS_TYPE=bce GNN_HIDDEN=64 DROPOUT=0.2 GNN_LR=5e-5 LAMBDA_MMR=1.0 CACHE_LIMIT=2000 BINARY_REL=true LLM_FEAT_DIM=8 EPOCHS=5 DATASET=anime BACKBONE=Llama3.1-8B bash run.sh full
+
+# [高多样] Loss=BCE, MMR=0.7
+LOSS_TYPE=bce GNN_HIDDEN=64 DROPOUT=0.2 GNN_LR=5e-5 LAMBDA_MMR=0.7 CACHE_LIMIT=2000 BINARY_REL=true EPOCHS=5 DATASET=anime BACKBONE=Llama3.1-8B bash run.sh full
+📊 五、 快速测试 (开发/调试时用)
+如果在修改了代码，想先测试一下不要报错，可以用 CACHE_LIMIT=500 跑快速验证。注意：加了这个会重新生成一份只有 500 条的临时 Cache，千万不要全量跑完再用这个，会导致 Cache 不匹配。
+
+bash
+# 快速验证 ML-1M
+LOSS_TYPE=bce CACHE_LIMIT=500 DATASET=ml-1m BACKBONE=Llama3.1-8B bash run.sh quick
+📈 六、 结果汇总与查看
+所有 Ours 模型的结果都会被自动保存在 ~/llm4rerank_genre/results/ 下（包含 .json 和 .txt）。
+直接运行之前的 Python 脚本即可查看：
+
+bash
+cd ~/llm4rerank_genre
+python show_results.py
+(注：Baseline chat-reranking 的结果保存在 ~/chat-reranking/results/baseline/ 下，可直接读取 JSON 对比)。

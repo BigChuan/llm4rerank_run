@@ -1,25 +1,4 @@
-"""LLM feature encoding + GNN reranking with 10-dim llm_feature.
-
-The GNN is the clean HeteroGNN (item + user + genre). The only change is
-that item_proj takes ``concat(item_embs, llm_feats)``, where llm_feats
-is a 10-dim vector per candidate:
-
-    idx 0: rank_pct        item-level      LLM rank percentile
-    idx 1: raw_z           item-level      z-scored LLM score
-    idx 2: gap_to_top1     item-level      normalized distance to top-1
-    idx 3: in_topk         item-level      1 if in top-k else 0
-    idx 4: log_N           candidate-level log(candidate count)
-    idx 5: entropy         candidate-level softmax entropy of raw scores
-    idx 6: top1_gap        candidate-level (top1 − top2) / std
-    idx 7: cos_ui          interaction     cos(item_emb, user_emb)
-    idx 8: cos_hi_max      interaction     max_j cos(item_emb, hist_j)
-    idx 9: cos_hi_mean     interaction     mean_j cos(item_emb, hist_j)
-
-Compared to the previous [minmax, rank_pct, z_score] (3 dims, all monotone
-transforms of raw), this design adds 6 dims that are *orthogonal to raw*:
-candidate-set statistics and item-user / item-history interactions.
-The model cannot get the same signal by scaling raw alone.
-"""
+"""LLM feature encoding + GNN reranking with 10-dim llm_feature."""
 
 import ast
 import torch
@@ -92,10 +71,8 @@ class Reranking:
         )
 
         self.reranker = None
-
         self._gnn_trained = False
-        self._pending_cached_emb = None      # ★ 新增：缓存命中时用
-        
+
         self.data = None
         self.candidate_id = []
         self.relevance_raw = None
@@ -103,6 +80,7 @@ class Reranking:
         self.user_emb = None
         self.history_embs = None
         self.genre_to_idx = None
+        self._pending_cached_emb = None
 
     def update_data(self, data, cached_emb=None):
         required = {"user_info", "history_items", "candidate_items"}
@@ -127,7 +105,6 @@ class Reranking:
     def _encode_sample(self):
         cached = self._pending_cached_emb
         if cached is not None:
-            # 校验 candidate_ids 与当前样本一致，否则退回实时计算
             cached_ids = cached.get("candidate_ids")
             if cached_ids is not None and list(cached_ids) != list(self.candidate_id):
                 cached = None
@@ -191,12 +168,15 @@ class Reranking:
     def _preselect(self):
         return torch.arange(len(self.candidate_id))
 
-    # ---------- llm_feature builder (the redesigned 10-dim) ----------
-
     def _build_llm_feat(self, idx):
-        """Return [N, 10] llm_feature: item-level + candidate-level + interaction."""
+        """Return [N, 10] llm_feature, guaranteed to be NaN-free."""
+        # ★ 如果设置为 0，则直接返回 None（完全不用 LLM 特征）
+        if self.llm_feat_dim == 0:
+            return None
+            
         raw = self.relevance_raw[idx].to(self.device)
         item_embs = self.item_embs[idx].to(self.device)
+        # ... 后面的代码保持不变 ...
         N = raw.numel()
         device = self.device
 
@@ -204,16 +184,21 @@ class Reranking:
         if N > 1:
             rank = torch.argsort(torch.argsort(raw, descending=True)).float()
             rank_pct = 1.0 - rank / (N - 1)
+            std = raw.std().clamp(min=1e-6)
         else:
             rank_pct = torch.zeros_like(raw)
+            std = torch.ones((), device=device)  # 避免除以 0 导致 NaN
 
         mean = raw.mean()
-        std = raw.std().clamp(min=1e-6)
         raw_z = ((raw - mean) / std).clamp(-3.0, 3.0)
 
         gap_to_top1 = (raw.max() - raw).clamp(min=0.0)
-        if gap_to_top1.std() > 1e-6:
-            gap_to_top1 = gap_to_top1 / gap_to_top1.std().clamp(min=1e-6)
+        if N > 1:
+            gap_std = gap_to_top1.std()
+            if gap_std > 1e-6:
+                gap_to_top1 = gap_to_top1 / gap_std
+            else:
+                gap_to_top1 = torch.zeros_like(gap_to_top1)
         else:
             gap_to_top1 = torch.zeros_like(gap_to_top1)
 
@@ -224,7 +209,7 @@ class Reranking:
         else:
             in_topk = torch.zeros_like(raw)
 
-        # ===== 4~6: candidate-level (broadcast) =====
+        # ===== 4~6: candidate-level =====
         log_N_val = torch.log(torch.tensor(float(max(N, 1)), device=device))
         log_N = log_N_val.expand(N)
 
@@ -244,7 +229,10 @@ class Reranking:
             top1_gap = torch.zeros(N, device=device)
 
         # ===== 7~9: interaction =====
-        i_n = F.normalize(item_embs, dim=-1)
+        if N > 0:
+            i_n = F.normalize(item_embs, dim=-1)
+        else:
+            i_n = item_embs
 
         if self.user_emb is not None and self.user_emb.numel() == item_embs.size(-1):
             u_n = F.normalize(self.user_emb.to(device).view(1, -1), dim=-1)
@@ -255,39 +243,63 @@ class Reranking:
         H = self.history_embs
         if H is not None and H.numel() > 0 and H.size(-1) == item_embs.size(-1):
             h_n = F.normalize(H.to(device), dim=-1)
-            sim_hi = i_n @ h_n.t()                                # [N, H]
+            sim_hi = i_n @ h_n.t()
             cos_hi_max = sim_hi.max(-1).values
             cos_hi_mean = sim_hi.mean(-1)
         else:
             cos_hi_max = torch.zeros(N, device=device)
             cos_hi_mean = torch.zeros(N, device=device)
 
-        return torch.stack(
+        feat = torch.stack(
             [rank_pct, raw_z, gap_to_top1, in_topk,
              log_N, entropy, top1_gap,
              cos_ui, cos_hi_max, cos_hi_mean],
             dim=-1,
-        )                                                          # [N, 10]
+        )
+        
+        # ★ 核心截断逻辑：根据传入的 llm_feat_dim 取前 N 维
+        feat = feat[:, :self.llm_feat_dim]
+        
+        # 彻底杜绝 NaN 流入模型
+        return torch.nan_to_num(feat, nan=0.0, posinf=0.0, neginf=0.0)
+    
 
     def _build_inputs(self, idx):
-        """Return (item_embs, llm_feats, genre_M)."""
         item_embs = self.item_embs[idx].to(self.device)
-        llm_feats = self._build_llm_feat(idx)                      # [N, 10]
+        llm_feats = self._build_llm_feat(idx)
         genre_M = self._genre_matrix(idx).to(self.device)
         return item_embs, llm_feats, genre_M
 
     def _labels_for(self, idx):
         labels = []
         for i in idx:
-            value = self.data["candidate_items"][i].get("score", 0.0)
+            item = self.data["candidate_items"][i]
+            value = item.get("score")
+            
+            # 如果没有 score，计算点击 (KuaiRand)
+            if value is None:
+                value = float(item.get("is_click", 0)) + float(item.get("is_like", 0))
+                
             try:
                 value = float(value)
             except (TypeError, ValueError):
                 value = 0.0
+                
             if self.label_mode == "graded":
-                labels.append(max(0.0, min(1.0, (value - 1.0) / 4.0)))
+                if "kuairand" in self.dataset_name.lower():
+                    labels.append(max(0.0, min(1.0, value / 2.0)))
+                elif "anime" in self.dataset_name.lower():
+                    # Anime 数据：1.0 是正样本，0.0 是负样本
+                    labels.append(1.0 if value > 0 else 0.0)
+                else:
+                    # ML-1M 数据
+                    labels.append(max(0.0, min(1.0, (value - 1.0) / 4.0)))
             else:
-                labels.append(1.0 if value >= 4.0 else 0.0)
+                thresh = 1.0 if "kuairand" in self.dataset_name.lower() else 4.0
+                if "anime" in self.dataset_name.lower():
+                    thresh = 1.0
+                labels.append(1.0 if value >= thresh else 0.0)
+                
         return torch.tensor(labels, dtype=torch.float32, device=self.device)
 
     @staticmethod
@@ -315,14 +327,18 @@ class Reranking:
         counter = Counter()
         for data in data_list:
             for item in data.get("candidate_items", []):
-                for token in self._parse_genre_tokens(item.get("genre")):
+                raw_field = item.get("genre", item.get("tag", ""))
+                for token in self._parse_genre_tokens(raw_field):
                     counter[token] += 1
         kept = [g for g, _ in counter.most_common(max_genres) if counter[g] >= min_freq]
         self.genre_to_idx = {g: i for i, g in enumerate(kept)}
         self.genre_to_idx["__other__"] = len(kept)
         top = [f"{g}({counter[g]})" for g in kept[:8]]
-        print(f"[vocab] |G| = {len(self.genre_to_idx)}, "
-              f"kept {len(kept)}/{len(counter)}", flush=True)
+        print(
+            f"[vocab] genre/tag vocab built, |G| = {len(self.genre_to_idx)}, "
+            f"kept {len(kept)} from {len(counter)} raw tokens",
+            flush=True,
+        )
         print(f"[vocab] top: {top}", flush=True)
 
     def _genre_matrix(self, idx):
@@ -332,8 +348,9 @@ class Reranking:
         M = torch.zeros(len(idx), G, device=self.device)
         other_idx = self.genre_to_idx["__other__"]
         for r, i in enumerate(idx):
-            tokens = self._parse_genre_tokens(
-                self.data["candidate_items"][i].get("genre"))
+            item = self.data["candidate_items"][i]
+            raw_field = item.get("genre", item.get("tag", ""))
+            tokens = self._parse_genre_tokens(raw_field)
             matched = False
             for t in tokens:
                 if t in self.genre_to_idx and t != "__other__":
@@ -342,8 +359,6 @@ class Reranking:
             if not matched:
                 M[r, other_idx] = 1.0
         return M
-
-    # ---------- losses ----------
 
     def _listnet_loss(self, scores, labels):
         T = max(self.listnet_temperature, 1e-6)
@@ -384,9 +399,8 @@ class Reranking:
             remaining.remove(best)
         return selected
 
-    # ---------- training ----------
-
-    def fit(self, train_data, epochs=5, log_every=1, on_epoch_end=None, cached_embs=None):
+    def fit(self, train_data, epochs=5, log_every=1, on_epoch_end=None,
+            cached_embs=None):
         n = len(train_data)
         if n == 0:
             raise ValueError("Training data is empty.")
@@ -402,8 +416,8 @@ class Reranking:
 
             for i, sample in enumerate(train_data):
                 try:
-                    c = cached_embs[i] if cached_embs is not None else None   # ★
-                    self.update_data(sample, cached_emb=c)                    # ★
+                    c = cached_embs[i] if cached_embs is not None else None
+                    self.update_data(sample, cached_emb=c)
                     self._encode_sample()
 
                     idx = self._preselect()
@@ -413,7 +427,8 @@ class Reranking:
                         if self.user_emb is not None else None)
 
                     labels = self._labels_for(idx)
-                    labels_bin = (labels >= 0.75).float()
+                    thresh = 0.5 if "kuairand" in self.dataset_name.lower() else 0.75
+                    labels_bin = (labels >= thresh).float()
                     pos += int(labels_bin.sum().item())
                     cnt += labels_bin.numel()
 
@@ -434,6 +449,9 @@ class Reranking:
                                 temperature=self.diversity_temperature)
                         loss = loss_rank
 
+                    if torch.isnan(loss) or torch.isinf(loss):
+                        continue # 防御性拦截
+
                     self.reranker.optimizer.zero_grad()
                     loss.backward()
                     torch.nn.utils.clip_grad_norm_(
@@ -442,9 +460,8 @@ class Reranking:
 
                     with torch.no_grad():
                         s_det = s.detach()
-                        if labels.std() > 1e-6 and s_det.std() > 1e-6:
-                            corr = torch.corrcoef(
-                                torch.stack([labels, s_det]))[0, 1].item()
+                        if labels.numel() > 1 and s_det.numel() > 1 and labels.std() > 1e-6 and s_det.std() > 1e-6:
+                            corr = torch.corrcoef(torch.stack([labels, s_det]))[0, 1].item()
                         else:
                             corr = 0.0
                         div = self._compute_diversity(s, genre_M, item_embs)
@@ -464,12 +481,9 @@ class Reranking:
             if (epoch + 1) % log_every == 0:
                 print(
                     f"[fit] epoch {epoch+1}/{epochs} "
-                    f"loss={tot_loss/ok:.4f} "
-                    f"corr={tot_corr/ok:.4f} "
-                    f"div={tot_div/ok:.4f} "
-                    f"div_reg={tot_div_reg/ok:.4f} "
-                    f"pos_ratio={pos/max(cnt,1):.4f} "
-                    f"ok={ok}/{n}",
+                    f"loss={tot_loss/ok:.4f} corr={tot_corr/ok:.4f} "
+                    f"div={tot_div/ok:.4f} div_reg={tot_div_reg/ok:.4f} "
+                    f"pos_ratio={pos/max(cnt,1):.4f} ok={ok}/{n}",
                     flush=True,
                 )
 
@@ -480,8 +494,8 @@ class Reranking:
         self._gnn_trained = True
 
     @torch.no_grad()
-    def rerank(self, data, cached_emb=None):                      # ★ 加参数
-        self.update_data(data, cached_emb=cached_emb)             # ★
+    def rerank(self, data, cached_emb=None):
+        self.update_data(data, cached_emb=cached_emb)
         self._encode_sample()
         idx = self._preselect()
 

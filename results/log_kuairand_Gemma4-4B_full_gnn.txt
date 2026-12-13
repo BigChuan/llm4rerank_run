@@ -1,0 +1,23 @@
+[data] LIMIT train to 2000 samples
+[data] train samples = 2000
+[data] val samples   = 981
+[cache] loaded 2000 entries from ./emb_cache/train_kuairand_Gemma4-4B.pt (dtype=float16, ok=2000)
+[cache] loaded 981 entries from ./emb_cache/val_kuairand_Gemma4-4B.pt (dtype=float16, ok=981)
+[cache] using cached embeddings; LLM calls skipped
+Loading weights:   0%|          | 0/2076 [00:00<?, ?it/s]Loading weights:  13%|█▎        | 268/2076 [00:00<00:00, 2634.09it/s]Loading weights:  26%|██▌       | 532/2076 [00:00<00:00, 2247.58it/s]Loading weights:  37%|███▋      | 761/2076 [00:01<00:03, 388.36it/s] Loading weights:  43%|████▎     | 894/2076 [00:01<00:03, 370.14it/s]Loading weights:  48%|████▊     | 987/2076 [00:02<00:03, 337.00it/s]Loading weights:  51%|█████     | 1056/2076 [00:02<00:03, 308.76it/s]Loading weights:  53%|█████▎    | 1109/2076 [00:02<00:03, 307.83it/s]Loading weights:  56%|█████▌    | 1155/2076 [00:02<00:03, 300.11it/s]Loading weights:  58%|█████▊    | 1195/2076 [00:03<00:03, 274.98it/s]Loading weights:  59%|█████▉    | 1229/2076 [00:03<00:03, 272.05it/s]Loading weights:  61%|██████    | 1260/2076 [00:03<00:03, 268.96it/s]Loading weights:  62%|██████▏   | 1290/2076 [00:03<00:02, 266.37it/s]Loading weights:  64%|██████▎   | 1319/2076 [00:03<00:02, 265.80it/s]Loading weights:  65%|██████▍   | 1347/2076 [00:03<00:02, 256.36it/s]Loading weights:  66%|██████▌   | 1374/2076 [00:03<00:02, 243.68it/s]Loading weights:  67%|██████▋   | 1399/2076 [00:03<00:02, 236.12it/s]Loading weights:  69%|██████▊   | 1426/2076 [00:04<00:02, 244.26it/s]Loading weights:  79%|███████▊  | 1632/2076 [00:04<00:00, 714.13it/s]Loading weights:  89%|████████▉ | 1853/2076 [00:04<00:00, 1117.53it/s]Loading weights: 100%|█████████▉| 2075/2076 [00:04<00:00, 1390.77it/s]Loading weights: 100%|██████████| 2076/2076 [00:04<00:00, 472.80it/s] 
+[train] dataset=kuairand backbone=gnn loss=bce epochs=5 train_n=2000 val_n=981 T_listnet=1.0 llm_feat_dim=10 lambda_div=0.0 lambda_mmr=0.7 pos_thresh=1 train_cache=yes val_cache=yes
+[vocab] genre/tag vocab built, |G| = 26, kept 25 from 247 raw tokens
+[vocab] top: ['6(5218)', '34(2960)', '39(2773)', '28(2194)', '9(2101)', '8(1814)', '7(1562)', '67,34(1409)']
+[dim] item_emb=2560 user_emb=2560 num_genres=26 llm_feat_dim=10
+[fit] epoch 1/5 loss=2.7104 corr=0.1286 div=0.8815 div_reg=0.0967 pos_ratio=0.3563 ok=2000/2000
+[val] epoch 1 ndcg@10=0.5218 ndcg@5=0.4824 mrr@10=0.6542 hit@10=0.9215 div@10=0.8881
+[fit] epoch 2/5 loss=2.6970 corr=0.1300 div=0.8907 div_reg=0.0906 pos_ratio=0.3563 ok=2000/2000
+[val] epoch 2 ndcg@10=0.5207 ndcg@5=0.4799 mrr@10=0.6535 hit@10=0.9205 div@10=0.8882
+[fit] epoch 3/5 loss=2.6973 corr=0.1203 div=0.8958 div_reg=0.0881 pos_ratio=0.3563 ok=2000/2000
+[val] epoch 3 ndcg@10=0.5192 ndcg@5=0.4735 mrr@10=0.6470 hit@10=0.9195 div@10=0.8882
+[fit] epoch 4/5 loss=2.6956 corr=0.1265 div=0.8882 div_reg=0.0921 pos_ratio=0.3563 ok=2000/2000
+[val] epoch 4 ndcg@10=0.5174 ndcg@5=0.4743 mrr@10=0.6571 hit@10=0.9225 div@10=0.8886
+[fit] epoch 5/5 loss=2.6896 corr=0.1315 div=0.8834 div_reg=0.0942 pos_ratio=0.3563 ok=2000/2000
+[val] epoch 5 ndcg@10=0.5207 ndcg@5=0.4837 mrr@10=0.6492 hit@10=0.9195 div@10=0.8886
+[save] saving BEST checkpoint (ndcg@10=0.5218)
+[save] model + meta -> /data/hechuan/llm4rerank_genre/checkpoints/ltr_kuairand_Gemma4-4B_full_gnn.pt
